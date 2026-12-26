@@ -12,17 +12,19 @@ export function generateReceiptPdf(bill) {
   const pageWidth = doc.internal.pageSize.getWidth();
   let y = 18;
 
-  // Header Banner
-  doc.setFillColor(15, 23, 42); // slate-900
+  // Header Banner (Black + Orange)
+  doc.setFillColor(9, 9, 11); // zinc-950 / black
   doc.rect(0, 0, pageWidth, 42, 'F');
+  doc.setFillColor(249, 115, 22); // orange-500 accent bar
+  doc.rect(0, 42, pageWidth, 1.5, 'F');
 
-  doc.setTextColor(16, 185, 129); // emerald-500
+  doc.setTextColor(249, 115, 22); // orange-500
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(20);
   doc.text(GYM_CONFIG.GYM_NAME, 16, y);
 
   y += 7;
-  doc.setTextColor(226, 232, 240);
+  doc.setTextColor(228, 228, 231); // zinc-200
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9.5);
   doc.text(GYM_CONFIG.ADDRESS, 16, y);
@@ -31,7 +33,7 @@ export function generateReceiptPdf(bill) {
   doc.text(`Phone: ${GYM_CONFIG.PHONE}  |  UPI: ${GYM_CONFIG.UPI_ID}`, 16, y);
 
   // Receipt Title Badge
-  doc.setFillColor(16, 185, 129);
+  doc.setFillColor(249, 115, 22); // orange-500
   doc.roundedRect(pageWidth - 62, 12, 46, 14, 2, 2, 'F');
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
@@ -60,14 +62,16 @@ export function generateReceiptPdf(bill) {
 
   // Member Details Box
   y += 10;
-  doc.setFillColor(248, 250, 252);
-  doc.roundedRect(16, y, pageWidth - 32, 34, 3, 3, 'F');
+  doc.setFillColor(250, 250, 250);
+  doc.setDrawColor(228, 228, 231);
+  doc.roundedRect(16, y, pageWidth - 32, 34, 3, 3, 'FD');
 
-  doc.setTextColor(15, 23, 42);
+  doc.setTextColor(234, 88, 12); // orange-600
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(10);
   doc.text('BILLED TO', 22, y + 8);
 
+  doc.setTextColor(9, 9, 11);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(10.5);
   doc.text(`Name: ${bill.Name}`, 22, y + 16);
@@ -78,7 +82,7 @@ export function generateReceiptPdf(bill) {
 
   // Plan Table
   y += 44;
-  doc.setFillColor(15, 23, 42);
+  doc.setFillColor(9, 9, 11); // black
   doc.rect(16, y, pageWidth - 32, 10, 'F');
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
@@ -114,9 +118,10 @@ export function generateReceiptPdf(bill) {
 
   // Total Box
   y += 22;
-  doc.setFillColor(236, 253, 245); // emerald-50
-  doc.roundedRect(pageWidth - 88, y, 72, 14, 2, 2, 'F');
-  doc.setTextColor(6, 95, 70);
+  doc.setFillColor(255, 247, 237); // orange-50
+  doc.setDrawColor(253, 186, 116); // orange-300
+  doc.roundedRect(pageWidth - 88, y, 72, 14, 2, 2, 'FD');
+  doc.setTextColor(194, 65, 12); // orange-700
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(11);
   doc.text('TOTAL PAID:', pageWidth - 82, y + 9);
