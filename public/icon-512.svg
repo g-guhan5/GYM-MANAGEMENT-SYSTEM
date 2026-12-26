@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <rect width="512" height="512" rx="108" fill="#0f172a"/>
+  <rect x="32" y="32" width="448" height="448" rx="84" stroke="#10b981" stroke-width="16"/>
+  <path d="M138 256h236M112 208v96M154 180v152M358 180v152M400 208v96" stroke="#10b981" stroke-width="32" stroke-linecap="round"/>
+  <text x="256" y="416" text-anchor="middle" fill="#f8fafc" font-family="Arial, sans-serif" font-weight="bold" font-size="56">SARO</text>
+</svg>
+
