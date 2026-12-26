@@ -7,6 +7,8 @@ import {
   MessageCircle,
   AlertCircle,
   RefreshCw,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import { DEFAULT_PLANS, GYM_CONFIG } from '../config/gymConfig';
 import { fetchAllData, registerMember } from '../services/sheetApi';
@@ -18,6 +20,12 @@ import {
   normalizePhone,
 } from '../utils/idUtils';
 import { buildWelcomeWhatsAppMessage, buildWhatsAppUrl } from '../utils/whatsappUtils';
+import {
+  applyTheme,
+  getInitialTheme,
+  getSavedTheme,
+  saveThemePreference,
+} from '../utils/themeUtils';
 
 export default function RegisterPage() {
   const [plans, setPlans] = useState(DEFAULT_PLANS);
@@ -33,6 +41,29 @@ export default function RegisterPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState(null); // { data, duplicate }
+  const [theme, setTheme] = useState(() => getInitialTheme());
+
+  useEffect(() => {
+    applyTheme(theme);
+  }, [theme]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return undefined;
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const handleChange = (e) => {
+      if (!getSavedTheme()) {
+        setTheme(e.matches ? 'dark' : 'light');
+      }
+    };
+    mq.addEventListener('change', handleChange);
+    return () => mq.removeEventListener('change', handleChange);
+  }, []);
+
+  const toggleTheme = () => {
+    const next = theme === 'dark' ? 'light' : 'dark';
+    setTheme(next);
+    saveThemePreference(next);
+  };
 
   useEffect(() => {
     let active = true;
@@ -111,6 +142,18 @@ export default function RegisterPage() {
     }
   };
 
+  const themeToggleBtn = (
+    <button
+      type="button"
+      onClick={toggleTheme}
+      aria-label={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+      title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+      className="click-3d fixed top-4 right-4 z-30 flex h-10 w-10 items-center justify-center rounded-xl border border-orange-500/35 bg-white text-orange-600 shadow-sm hover:bg-orange-50 dark:bg-zinc-900 dark:text-orange-400 dark:hover:bg-zinc-800"
+    >
+      {theme === 'dark' ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+    </button>
+  );
+
   if (result) {
     const member = result.data;
     const upiUrl = buildUpiLink({
@@ -122,24 +165,27 @@ export default function RegisterPage() {
     const waUrl = buildWhatsAppUrl(member.Phone, buildWelcomeWhatsAppMessage(member));
 
     return (
-      <div className="min-h-screen bg-slate-950 px-4 py-8 text-white">
-        <div className="mx-auto w-full max-w-md rounded-3xl border border-slate-800 bg-slate-900 p-6 shadow-2xl">
+      <div className="min-h-screen bg-white px-4 py-8 text-slate-900 transition-colors duration-200 dark:bg-black dark:text-white">
+        {themeToggleBtn}
+        <div className="card-3d mx-auto w-full max-w-md rounded-3xl p-6">
           <div className="flex flex-col items-center text-center">
-            <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500/20 text-emerald-400">
+            <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-orange-500/15 text-orange-600 ring-1 ring-orange-500/30 dark:text-orange-400">
               <CheckCircle2 className="h-7 w-7" />
             </div>
-            <h1 className="text-xl font-extrabold text-white">
+            <h1 className="text-xl font-extrabold text-slate-900 dark:text-white">
               {result.duplicate ? 'Welcome Back!' : 'Registration Saved!'}
             </h1>
-            <p className="mt-1 text-xs text-slate-400">
+            <p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">
               {GYM_CONFIG.GYM_NAME} • Member ID:{' '}
-              <span className="font-bold text-emerald-400">{member.Member_ID}</span>
+              <span className="font-bold text-orange-600 dark:text-orange-400">
+                {member.Member_ID}
+              </span>
             </p>
           </div>
 
           {result.duplicate && (
-            <div className="mt-4 flex items-start gap-2.5 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+            <div className="mt-4 flex items-start gap-2.5 rounded-2xl border border-amber-500/30 bg-amber-50 p-3 text-xs text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
               <span>
                 You already registered today—here is your existing payment QR for{' '}
                 <strong>{member.Txn_ID}</strong>.
@@ -147,11 +193,11 @@ export default function RegisterPage() {
             </div>
           )}
 
-          <div className="mt-5 rounded-2xl bg-white p-5 text-center text-slate-900">
+          <div className="mt-5 rounded-2xl border border-slate-200 bg-white p-5 text-center text-slate-900 shadow-sm dark:border-zinc-800">
             <p className="text-xs font-bold tracking-wider text-slate-500 uppercase">
               Scan & Pay via Any UPI App
             </p>
-            <p className="mt-1 text-2xl font-extrabold text-emerald-600">
+            <p className="mt-1 text-2xl font-extrabold text-orange-600">
               ₹{Number(member.Amount).toLocaleString('en-IN')}
             </p>
             <p className="text-xs text-slate-500">
@@ -171,7 +217,7 @@ export default function RegisterPage() {
           <div className="mt-5 space-y-3">
             <a
               href={upiUrl}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white transition hover:bg-emerald-500"
+              className="click-3d flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-orange-500 to-orange-600 px-4 py-3 text-sm font-bold text-white shadow-md hover:from-orange-400 hover:to-orange-500"
             >
               <Smartphone className="h-4 w-4" />
               Open UPI App & Pay ₹{member.Amount}
@@ -181,7 +227,7 @@ export default function RegisterPage() {
               href={waUrl}
               target="_blank"
               rel="noreferrer"
-              className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-800 px-4 py-3 text-sm font-semibold text-emerald-400 transition hover:bg-slate-700"
+              className="click-3d flex w-full items-center justify-center gap-2 rounded-xl border border-orange-500/35 bg-orange-50 px-4 py-3 text-sm font-semibold text-orange-700 transition hover:bg-orange-100 dark:bg-zinc-900 dark:text-orange-400 dark:hover:bg-zinc-800"
             >
               <MessageCircle className="h-4 w-4" />
               Send Details to My WhatsApp
@@ -195,7 +241,7 @@ export default function RegisterPage() {
                 setPhone('');
                 setEmail('');
               }}
-              className="flex w-full items-center justify-center gap-1.5 pt-2 text-xs font-medium text-slate-400 hover:text-slate-200"
+              className="flex w-full items-center justify-center gap-1.5 pt-2 text-xs font-medium text-slate-500 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-zinc-200"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               Register Another Member
@@ -206,80 +252,83 @@ export default function RegisterPage() {
     );
   }
 
+  const inputClass =
+    'w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:border-orange-500 focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-white dark:placeholder-zinc-500';
+  const labelClass = 'mb-1.5 block text-xs font-semibold text-slate-700 dark:text-zinc-300';
+
   return (
-    <div className="min-h-screen bg-slate-950 px-4 py-8 text-white">
-      <div className="mx-auto w-full max-w-md rounded-3xl border border-slate-800 bg-slate-900 p-6 shadow-2xl">
-        <div className="mb-6 flex items-center gap-3 border-b border-slate-800 pb-4">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30">
+    <div className="min-h-screen bg-white px-4 py-8 text-slate-900 transition-colors duration-200 dark:bg-black dark:text-white">
+      {themeToggleBtn}
+      <div className="card-3d mx-auto w-full max-w-md rounded-3xl p-6">
+        <div className="mb-6 flex items-center gap-3 border-b border-slate-200 pb-4 dark:border-zinc-800">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-orange-500 to-orange-600 text-white shadow-md shadow-orange-950/30 ring-1 ring-orange-400/50">
             <Dumbbell className="h-6 w-6" />
           </div>
           <div>
-            <h1 className="text-lg font-extrabold text-white">{GYM_CONFIG.GYM_NAME}</h1>
-            <p className="text-xs text-slate-400">New Member Registration</p>
+            <h1 className="text-lg font-extrabold text-slate-900 dark:text-white">
+              {GYM_CONFIG.GYM_NAME}
+            </h1>
+            <p className="text-xs text-slate-500 dark:text-zinc-400">New Member Registration</p>
           </div>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {error && (
-            <div className="rounded-xl bg-rose-500/15 px-3 py-2.5 text-xs font-medium text-rose-300">
+            <div className="rounded-xl bg-rose-50 px-3 py-2.5 text-xs font-medium text-rose-700 dark:bg-rose-500/15 dark:text-rose-300">
               {error}
             </div>
           )}
 
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-slate-300">
-              Full Name *
-            </label>
+            <label className={labelClass}>Full Name *</label>
             <input
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Karthik Raja"
-              className="w-full rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+              placeholder="e.g. Saravanan"
+              className={inputClass}
               required
             />
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-slate-300">
-              WhatsApp Mobile Number (10 digits) *
-            </label>
+            <label className={labelClass}>WhatsApp Mobile Number (10 digits) *</label>
             <input
               type="tel"
               inputMode="numeric"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="e.g. 9876543210"
-              className="w-full rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+              className={inputClass}
               required
             />
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-slate-300">
-              Email (Optional)
-            </label>
+            <label className={labelClass}>Email (Optional)</label>
             <input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="w-full rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+              className={inputClass}
             />
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-slate-300">
-              Select Membership Plan *
-            </label>
+            <label className={labelClass}>Select Membership Plan *</label>
             <select
               value={selectedPlanName}
               onChange={(e) => setSelectedPlanName(e.target.value)}
               disabled={loadingPlans}
-              className="w-full rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2.5 text-sm text-white focus:border-emerald-500 focus:outline-none"
+              className={inputClass}
             >
               {plans.map((p) => (
-                <option key={p.Plan_Name} value={p.Plan_Name}>
+                <option
+                  key={p.Plan_Name}
+                  value={p.Plan_Name}
+                  className="bg-white text-slate-900 dark:bg-zinc-900 dark:text-white"
+                >
                   {p.Plan_Name} — ₹{p.Price} ({p.Duration_Days} Days)
                 </option>
               ))}
@@ -287,14 +336,14 @@ export default function RegisterPage() {
           </div>
 
           {/* Auto-calculated Plan Summary */}
-          <div className="rounded-2xl border border-slate-800 bg-slate-800/60 p-3.5 text-xs">
-            <div className="flex items-center justify-between text-slate-300">
+          <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3.5 text-xs dark:border-zinc-800 dark:bg-zinc-950/80">
+            <div className="flex items-center justify-between text-slate-700 dark:text-zinc-300">
               <span>Plan Fee</span>
-              <span className="text-base font-extrabold text-emerald-400">
+              <span className="text-base font-extrabold text-orange-600 dark:text-orange-400">
                 ₹{Number(currentPlan.Price).toLocaleString('en-IN')}
               </span>
             </div>
-            <div className="mt-1.5 flex items-center justify-between text-slate-400">
+            <div className="mt-1.5 flex items-center justify-between text-slate-500 dark:text-zinc-400">
               <span>Validity</span>
               <span>
                 {formatDisplayDate(joinDate)} → {formatDisplayDate(expiryDate)}
@@ -303,19 +352,17 @@ export default function RegisterPage() {
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-slate-300">
-              Preferred Payment Mode
-            </label>
+            <label className={labelClass}>Preferred Payment Mode</label>
             <div className="grid grid-cols-3 gap-2">
               {['UPI', 'Cash', 'Card'].map((mode) => (
                 <button
                   key={mode}
                   type="button"
                   onClick={() => setPaymentMode(mode)}
-                  className={`rounded-xl border py-2.5 text-xs font-bold transition ${
+                  className={`click-3d rounded-xl border py-2.5 text-xs font-bold transition ${
                     paymentMode === mode
-                      ? 'border-emerald-500 bg-emerald-500/20 text-emerald-300'
-                      : 'border-slate-700 bg-slate-800 text-slate-400 hover:bg-slate-700'
+                      ? 'border-orange-500 bg-orange-500/15 text-orange-700 dark:bg-orange-500/20 dark:text-orange-300'
+                      : 'border-slate-300 bg-white text-slate-600 hover:bg-slate-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800'
                   }`}
                 >
                   {mode}
@@ -327,7 +374,7 @@ export default function RegisterPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="mt-2 w-full rounded-xl bg-emerald-600 px-4 py-3.5 text-sm font-bold text-white shadow-lg transition hover:bg-emerald-500 disabled:opacity-60"
+            className="click-3d mt-2 w-full rounded-xl bg-gradient-to-b from-orange-500 to-orange-600 px-4 py-3.5 text-sm font-bold text-white shadow-lg transition hover:from-orange-400 hover:to-orange-500 disabled:opacity-60"
           >
             {submitting ? 'Generating Payment QR...' : 'Submit & Get UPI Payment QR'}
           </button>
